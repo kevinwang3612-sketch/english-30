@@ -480,8 +480,6 @@ code.id { font-size: 12px; background: var(--surface); padding: 1px 6px; border-
 .quick-block { display: flex; flex-wrap: wrap; align-items: center; gap: 8px 10px; }
 .quick-block:empty { display: none; }
 .quick-line { font-size: 14px; font-variant-numeric: tabular-nums; flex: 1 1 220px; min-width: 0; }
-.pair-note { font-size: 13px; color: var(--muted); margin: 6px 0 0; }
-.pair-ok { color: var(--accent); font-weight: 700; }
 .quick-actions { display: flex; flex-wrap: wrap; gap: 8px; }
 .full-today > summary {
   cursor: pointer; font-size: 14px; font-weight: 600; color: var(--muted);
@@ -552,7 +550,6 @@ code.id { font-size: 12px; background: var(--surface); padding: 1px 6px; border-
         <div class="habit-streak"><b id="quickStreak">0</b><span>天連續有做</span></div>
       </div>
       <div class="quick-tasks" id="quickTasks"></div>
-      <div class="quick-block" id="quickPair"></div>
       <div class="quick-block" id="quickMeals"></div>
       <div class="quick-block" id="quickEng"></div>
       <div class="quick-block" id="quickRest"></div>
@@ -589,7 +586,6 @@ code.id { font-size: 12px; background: var(--surface); padding: 1px 6px; border-
     <div class="habit-mode"><button class="btn small" id="habitMode" type="button"></button><p id="habitModeNote" hidden></p></div>
     <div class="todo-head" id="habitTodoHead"></div>
     <div class="habit-tasks" id="habitTasks"></div>
-    <p class="pair-note" id="habitPair" hidden></p>
     <div class="hwork" id="habitWork"></div>
     <div class="hmeals" id="habitMeals"></div>
     <div class="habit-extras" id="habitExtras"></div>
@@ -1206,7 +1202,14 @@ code.id { font-size: 12px; background: var(--surface); padding: 1px 6px; border-
     o.ts = has ? cNum(v.ts) : 0;
     return o;
   }
-  function goalOn(k) { return !!(S.goals && S.goals[k]); }
+  // 2026-12-23 起，運動、泡腳改在手機主畫面小工具打卡，網頁只打卡英文。
+  // 舊紀錄保留；goals.ex 只決定要不要顯示運動菜單。搬家前的設定一律先把英文打開，之後以使用者自己的開關為準。
+  const MOVED_DAY = "2026-12-23", MOVED_TS = 1798038923717;
+  function goalOn(k) {
+    if (k === "soak") return false;
+    if (k === "eng" && !(S.goals && S.goals.ts >= MOVED_TS)) return true;
+    return !!(S.goals && S.goals[k]);
+  }
   function cleanFoodSet(v) {
     const o = { w: 0, f: 0, ts: 0, custom: [] };
     if (!v || typeof v !== "object") return o;
@@ -2435,7 +2438,7 @@ code.id { font-size: 12px; background: var(--surface); padding: 1px 6px; border-
     const target = foodTargetOn(date), sum = foodTotal(date), entries = foodEntries(date);
     const p = date.split("-").map(Number), dt = new Date(p[0], p[1] - 1, p[2]);
     $("foodDate").textContent = (dt.getMonth() + 1) + "月" + dt.getDate() + "日 週" + "日一二三四五六"[dt.getDay()] + (isToday ? "（今天）" : "") +
-      (exOn(date) ? "，有運動，目標 " + target + " g" : "，休息日目標 " + target + " g（打卡勾「運動」會提高到 " + foodTarget() + " g）");
+      (exOn(date) ? "，有運動，目標 " + target + " g" : "，目標 " + target + " g（有運動的日子建議 " + foodTarget() + " g）");
     $("foodNext").disabled = isToday;
     $("foodToday").hidden = isToday;
     $("foodSum").textContent = sum;
@@ -2571,7 +2574,7 @@ code.id { font-size: 12px; background: var(--surface); padding: 1px 6px; border-
     if (document.activeElement !== fIn) fIn.value = String(foodF());
     if (document.activeElement !== frIn) frIn.value = String(foodFr());
     $("foodSetNote").textContent = "目前目標：有運動的日子 " + foodTarget() + " g，沒運動的日子 " + foodTargetRest() + " g（" + foodW() + " kg × 每公斤 " + foodF() + "／" + foodFr() + " g）。" +
-      "在「下班打卡」勾了「運動」，那天就自動用運動日的目標。" + (S.fset.custom.length ? "下面是你存的常用按鈕，按 ✕ 可以移除：" : "");
+      "運動改在手機小工具打卡，網頁不會知道哪天有運動，所以目標先照沒運動的日子算；有運動那天請自己多吃到 " + foodTarget() + " g。" + (S.fset.custom.length ? "下面是你存的常用按鈕，按 ✕ 可以移除：" : "");
     const cbl = $("foodComboList"); cbl.innerHTML = "";
     combosList().forEach((c) => {
       const li = el("li");
@@ -2893,10 +2896,9 @@ code.id { font-size: 12px; background: var(--surface); padding: 1px 6px; border-
 
   /* ---------- 🎯 目標開關（在「更多」） ---------- */
   const GOAL_LIST = [
-    ["soak", "🦶 泡腳", "跟運動都開的話：二選一，做一件就算完成"],
     ["meals", "🍽 三餐紀錄與蛋白質", "晚上一鍵「三餐照平常」補記"],
     ["eng", "📖 英文跟讀", "累的時候練 1 張也算"],
-    ["ex", "💪 運動", "週一三五菜單，沒做會順延；跟泡腳二選一就算完成"]
+    ["ex", "💪 運動菜單", "只顯示週一三五的影片；運動和泡腳在手機小工具打卡"]
   ];
   function renderGoals() {
     const box = $("goalList");
@@ -2906,7 +2908,7 @@ code.id { font-size: 12px; background: var(--surface); padding: 1px 6px; border-
       const lab = el("label", "goal-item"), cb = el("input");
       cb.type = "checkbox"; cb.checked = goalOn(g[0]); cb.dataset.goal = g[0];
       cb.addEventListener("change", () => {
-        S.goals = Object.assign({}, S.goals, { [g[0]]: cb.checked, ts: Date.now() });
+        S.goals = Object.assign({}, S.goals, { eng: goalOn("eng") }, { [g[0]]: cb.checked, ts: Date.now() });
         save();
         if (habitRedraw) habitRedraw();
         renderFood(); renderGoals();
@@ -3184,7 +3186,7 @@ code.id { font-size: 12px; background: var(--surface); padding: 1px 6px; border-
 
 
 
-    // 今天要完成：三個核心習慣 + 當天的家事與便當待辦
+    // 今天要完成：英文跟讀 + 當天的家事與便當待辦
     const EXTRA = {
       1: { o: "到家 → 運動 2 分鐘 → 煮便當並分裝 → 吃飯 → 掃地拖地 → 洗澡 → 泡腳 + 英文跟讀",
            x: [["bento", "煮便當並分裝（週二至四冷藏、週五冷凍）"], ["sweep", "掃地"], ["mop", "拖地"]],
@@ -3201,9 +3203,10 @@ code.id { font-size: 12px; background: var(--surface); padding: 1px 6px; border-
       if (!cfg || !(isWk(sel) || mode(sel) === "on" || any(sel))) return;
       const id = kOf(sel);
       const todo = (H[id] && H[id].todo) || {};
-      const cc = coreCount(sel);
+      const act = activeTasks(), core = act.filter((t) => val(sel, t.k)).length;
       const xDone = cfg.x.filter((e) => todo[e[0]]).length;
-      const total = cc[1] + cfg.x.length, done = cc[0] + xDone;
+      const total = act.length + cfg.x.length, done = core + xDone;
+      if (!total) return;
       const isToday = id === kOf(TODAY);
       head.innerHTML = '<div class="row"><h4>' + (mode(sel) === "off" ? "選做（不計入連續天數）" : isToday ? "今天要完成" : "這天要完成") + '</h4><span class="todo-prog">' + done + " / " + total + (done === total ? " 全部完成" : "") + "</span></div>" +
         (mode(sel) === "on" ? '<p class="todo-order">順序：' + cfg.o + "</p>" + (cfg.tip ? '<p class="todo-order">' + cfg.tip + "</p>" : "") : "");
@@ -3243,7 +3246,7 @@ code.id { font-size: 12px; background: var(--surface); padding: 1px 6px; border-
       for (let i = 1; i <= 3; i++) {
         const d = add(sel, -i);
         if (!WORKOUT[d.getDay()]) continue;
-        if (mode(d) === "on" && !val(d, "ex")) missed = d;
+        if (kOf(d) < MOVED_DAY && mode(d) === "on" && !val(d, "ex")) missed = d;   // 搬家後網頁不知道有沒有運動，不再判斷順延
         break;
       }
       let plan = WORKOUT[sel.getDay()], title, note = "";
@@ -3268,7 +3271,7 @@ code.id { font-size: 12px; background: var(--surface); padding: 1px 6px; border-
         a.appendChild(el("span", "min", v[2] + " 分"));
         box.appendChild(a);
       });
-      box.appendChild(el("p", "", plan ? "很累的話只做暖身 5 分鐘也算完成。做完記得在上面勾「運動」，" + dayWord + "的蛋白質目標會提高到 " + foodTarget() + " g。" : "伸展不算肌力訓練，蛋白質目標維持休息日的量就好。"));
+      box.appendChild(el("p", "", plan ? "很累的話只做暖身 5 分鐘也算完成。做完記得到手機小工具記分鐘數，" + dayWord + "蛋白質建議吃到 " + foodTarget() + " g。" : "伸展不算肌力訓練，蛋白質目標維持休息日的量就好。"));
     }
 
     const REASONS = ["太累", "加班", "煮飯太晚", "身體不適", "下雨", "臨時有事", "忘記了"];
@@ -3291,7 +3294,7 @@ code.id { font-size: 12px; background: var(--surface); padding: 1px 6px; border-
       const box = $("habitWhy");
       box.innerHTML = "";
       if (mode(sel) !== "on" || sel > TODAY) return;
-      const miss = activeTasks().filter((t) => !val(sel, t.k) && !(pairOn() && (t.k === "ex" || t.k === "soak") && pairDone(sel)));
+      const miss = activeTasks().filter((t) => !val(sel, t.k));
       if (!miss.length) return;
       const id = kOf(sel);
       const keyOfWhy = (k) => id + "|" + k;
@@ -3420,28 +3423,9 @@ code.id { font-size: 12px; background: var(--surface); padding: 1px 6px; border-
     }
 
     // 只顯示「更多 → 現在要顧的目標」有開啟的習慣
-    const activeTasks = () => TASKS.filter((t) => goalOn(t.k));
-    // 泡腳和運動都開的時候是「二選一」：做其中一件就算完成，另一件是加分
-    const pairOn = () => goalOn("ex") && goalOn("soak");
-    const pairDone = (d) => val(d, "ex") || val(d, "soak");
-    // 核心打卡進度（二選一算成一項）
-    function coreCount(d) {
-      const act = activeTasks();
-      if (!pairOn()) return [act.filter((t) => val(d, t.k)).length, act.length];
-      const rest = act.filter((t) => t.k !== "ex" && t.k !== "soak");
-      return [rest.filter((t) => val(d, t.k)).length + (pairDone(d) ? 1 : 0), rest.length + 1];
-    }
-    // 這週（週一到今天）運動了幾天
-    function weekEx() {
-      let n = 0;
-      for (let d = monOf(TODAY); d <= TODAY; d = add(d, 1)) if (val(d, "ex")) n++;
-      return n;
-    }
-    function pairText(d) {
-      if (val(d, "ex") && val(d, "soak")) return "⭐ 運動＋泡腳都做了，加分啦！";
-      if (pairDone(d)) return "✓ 二選一完成啦～另一件想做再做，是加分 ⭐";
-      return "🦶💪 泡腳、運動二選一，做一件就算完成喔";
-    }
+    const activeTasks = () => TASKS.filter((t) => t.k === "eng" && goalOn("eng"));
+    // 週曆：英文，加上以前在網頁打過卡的運動、泡腳
+    const weekTasks = (d) => TASKS.filter((t) => (t.k === "eng" && goalOn("eng")) || val(d, t.k));
     function toggleTask(id, k) {
       if (k === "eng" && engAuto(id) && !(H[id] && H[id].eng)) { toast("跟讀卡已標記完成，英文會自動算做完成"); return; }
       H[id] = H[id] || {};
@@ -3481,15 +3465,6 @@ code.id { font-size: 12px; background: var(--surface); padding: 1px 6px; border-
         });
         box.appendChild(b);
       });
-
-      const pb = $("quickPair"); pb.innerHTML = "";
-      if (pairOn()) {
-        const ok = pairDone(TODAY);
-        pb.appendChild(el("p", "quick-line" + (ok ? " pair-ok" : ""), pairText(TODAY)));
-        const n = weekEx();
-        if (n < 3) pb.appendChild(el("p", "pair-note", "💪 這週運動 " + n + "/3 次" + (!ok && md === "on" ? "，今天選運動？" : "")));
-        else pb.appendChild(el("p", "pair-note", "💪 這週運動 " + n + " 次，達標啦 🎉"));
-      }
 
       const mb = $("quickMeals"); mb.innerHTML = "";
       if (goalOn("meals")) {
@@ -3589,10 +3564,6 @@ code.id { font-size: 12px; background: var(--surface); padding: 1px 6px; border-
         tasks.innerHTML = '<p style="color:var(--muted);font-size:13px">週末完全放空，或當作補課日。有值班的話，按上面的按鈕改成照課表做。</p>';
       }
 
-      const hp = $("habitPair");
-      hp.hidden = !(showPlan && pairOn());
-      if (!hp.hidden) { hp.textContent = pairText(sel); hp.classList.toggle("pair-ok", pairDone(sel)); }
-
       const wk = $("habitWeek"); wk.innerHTML = "";
       const mon = monOf(sel);
       for (let i = 0; i < 7; i++) {
@@ -3601,10 +3572,10 @@ code.id { font-size: 12px; background: var(--surface); padding: 1px 6px; border-
         const b = document.createElement("button");
         b.type = "button"; b.className = "hday" + (kOf(d) === kOf(TODAY) ? " istoday" : "") + (off ? " off" : "");
         b.setAttribute("aria-pressed", kOf(d) === kOf(sel) ? "true" : "false");
-        const n = activeTasks().filter((t) => val(d, t.k)).length;
+        const n = weekTasks(d).filter((t) => val(d, t.k)).length;
         b.setAttribute("aria-label", "週" + WD[d.getDay()] + " " + (d.getMonth() + 1) + "月" + d.getDate() + "日，" + (off ? "不計入，" : "") + "已完成 " + n + " 項");
         b.innerHTML = '<span class="wd">' + WD[d.getDay()] + '</span><span class="dn">' + d.getDate() + '</span><span class="segs">' +
-          activeTasks().map((t) => '<span class="seg ' + t.k + (val(d, t.k) ? " on" : "") + '"></span>').join("") + "</span>";
+          weekTasks(d).map((t) => '<span class="seg ' + t.k + (val(d, t.k) ? " on" : "") + '"></span>').join("") + "</span>";
         b.addEventListener("click", () => { sel = d; draw(); });
         wk.appendChild(b);
       }
