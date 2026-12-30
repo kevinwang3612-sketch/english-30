@@ -1,0 +1,49 @@
+== 計算與合併
+/tmp/tmp.6s8JkgDmhc/json.jar: OK
+ok needs push
+ok other fields kept
+ok rest of state kept
+ok old remote kept
+ok old not stored locally
+ok last week
+ok legacy soak = 1
+ok stable: nothing to push
+ok newer remote reset wins
+ok reset applied
+ok flag cleared
+ok edit after reset wins even with slow clock
+ok 20
+ok bad values ignored
+ok bad date ignored
+ok refuses broken cloud data
+== 打包
+-rw-r--r-- 1 runner runner 32644 Dec 30 14:38 /tmp/tmp.6s8JkgDmhc/real.apk
+== 虛擬手機
+/dev/root       145G   63G   82G  44% /
+* daemon not running; starting now at tcp:5037
+* daemon started successfully
+Serving...
+All files should be loaded. Notifying the device.
+Performing Incremental Install
+Success
+Install command complete in 2474 ms
+ok 泡腳 +1
+ok 運動 +15
+ok 連線後上傳到雲端
+ok 網站其他資料原封不動
+ok 權杖有加密
+ok 網站改的數字會傳到小工具
+ok 跟上週比較
+ok 復原也會同步
+ok 主畫面小工具直接打卡並同步
+ok 沒網路也能打卡
+ok 恢復網路後自動補傳
+ok 沒有當機
+全部通過
+Serving...
+All files should be loaded. Notifying the device.
+Performing Incremental Install
+Success
+Install command complete in 1967 ms
+OK: killing emulator, bye bye
+OK
