@@ -292,11 +292,11 @@ code.id { font-size: 12px; background: var(--surface); padding: 1px 6px; border-
 .htask { font: inherit; color: var(--ink); cursor: pointer; text-align: left; background: var(--surface-2); border: 2px solid var(--line); border-radius: 14px; padding: 10px 10px 10px 12px; min-height: 64px; display: flex; flex-direction: column; gap: 2px; }
 .htask b { font-size: 15px; }
 .htask small { font-size: 12px; color: var(--muted); line-height: 1.35; }
-.htask[aria-checked="true"] { background: var(--c); border-color: var(--c); color: #fff; }
-.htask[aria-checked="true"] small { color: #fff; opacity: .92; }
+.htask:is([aria-checked="true"], .on) { background: var(--c); border-color: var(--c); color: #fff; }
+.htask:is([aria-checked="true"], .on) small { color: #fff; opacity: .92; }
 .htask:focus-visible { outline: 3px solid var(--accent); outline-offset: 2px; }
 .htask.ex { --c: var(--h-ex); } .htask.soak { --c: var(--h-soak); } .htask.eng { --c: var(--h-eng); }
-.htask[aria-checked="false"] { border-left: 6px solid var(--c); }
+.htask:is([aria-checked="false"], .todo) { border-left: 6px solid var(--c); }
 .hweek { display: grid; grid-template-columns: repeat(5, 1fr); gap: 6px; }
 .hday { font: inherit; color: var(--ink); cursor: pointer; background: var(--surface-2); border: 2px solid transparent; border-radius: 12px; padding: 8px 0 10px; display: flex; flex-direction: column; align-items: center; gap: 6px; }
 .hday[aria-pressed="true"] { border-color: var(--ink); }
@@ -473,13 +473,23 @@ code.id { font-size: 12px; background: var(--surface); padding: 1px 6px; border-
 }
 .qtask .qi { font-size: 20px; line-height: 1.2; color: var(--c); }
 .qtask.ex { --c: var(--h-ex); } .qtask.soak { --c: var(--h-soak); } .qtask.eng { --c: var(--h-eng); }
-.qtask[aria-checked="true"] { background: var(--c); color: #fff; }
-.qtask[aria-checked="true"] .qi { color: #fff; }
+.qtask:is([aria-checked="true"], .on) { background: var(--c); color: #fff; }
+.qtask:is([aria-checked="true"], .on) .qi { color: #fff; }
 .qtask:hover { transform: translateY(-1px); }
 .qtask:focus-visible { outline: 3px solid var(--accent); outline-offset: 2px; }
 .quick-block { display: flex; flex-wrap: wrap; align-items: center; gap: 8px 10px; }
 .quick-block:empty { display: none; }
 .quick-line { font-size: 14px; font-variant-numeric: tabular-nums; flex: 1 1 220px; min-width: 0; }
+.pair-note { font-size: 13px; color: var(--muted); margin: 6px 0 0; }
+.pair-ok { color: var(--accent); font-weight: 700; }
+.logbox { display: flex; flex-direction: column; gap: 8px; }
+.logbox:empty { display: none; }
+.logbox p { margin: 0; flex: none; }
+.log-panel { border: 1px solid var(--line); border-radius: 14px; background: var(--surface-2); padding: 10px 12px; display: flex; flex-direction: column; gap: 8px; }
+.log-row { display: flex; flex-wrap: wrap; align-items: center; gap: 8px; }
+.log-row .wchip { min-height: 40px; }
+.log-row input { font: inherit; font-size: 16px; width: 92px; min-height: 40px; padding: 4px 10px; border: 1px solid var(--line); border-radius: 10px; background: var(--surface); color: var(--ink); }
+.log-row input:focus-visible { outline: 3px solid var(--accent); outline-offset: 2px; }
 .quick-actions { display: flex; flex-wrap: wrap; gap: 8px; }
 .full-today > summary {
   cursor: pointer; font-size: 14px; font-weight: 600; color: var(--muted);
@@ -550,6 +560,7 @@ code.id { font-size: 12px; background: var(--surface); padding: 1px 6px; border-
         <div class="habit-streak"><b id="quickStreak">0</b><span>天連續有做</span></div>
       </div>
       <div class="quick-tasks" id="quickTasks"></div>
+      <div class="logbox" id="quickPair"></div>
       <div class="quick-block" id="quickMeals"></div>
       <div class="quick-block" id="quickEng"></div>
       <div class="quick-block" id="quickRest"></div>
@@ -586,6 +597,7 @@ code.id { font-size: 12px; background: var(--surface); padding: 1px 6px; border-
     <div class="habit-mode"><button class="btn small" id="habitMode" type="button"></button><p id="habitModeNote" hidden></p></div>
     <div class="todo-head" id="habitTodoHead"></div>
     <div class="habit-tasks" id="habitTasks"></div>
+    <div class="logbox" id="habitPair"></div>
     <div class="hwork" id="habitWork"></div>
     <div class="hmeals" id="habitMeals"></div>
     <div class="habit-extras" id="habitExtras"></div>
@@ -1126,7 +1138,7 @@ code.id { font-size: 12px; background: var(--surface); padding: 1px 6px; border-
   const own = (o, k) => !!o && typeof o === "object" && Object.prototype.hasOwnProperty.call(o, k);
   const ownGet = (o, k) => (own(o, k) ? o[k] : undefined);
   const DATE_RE = /^\d{4}-\d{2}-\d{2}$/;                                     // 打卡日期、學習時間日期
-  const HFIELD_RE = /^(ex|soak|eng|mode|todo\.[a-z]{1,20}|why\.(ex|soak|eng))$/;  // 打卡欄位
+  const HFIELD_RE = /^(ex|soak|eng|mode|min|cnt|todo\.[a-z]{1,20}|why\.(ex|soak|eng))$/;  // 打卡欄位
   const DAY_RE = /^\d{1,2}$/;                                                // 完成天數：第幾天
   const CARD_RE = /^\d{1,2}-\d{1,2}$/;                                       // 卡片：天-張
   const DEV_RE = /^[a-z0-9]{1,16}$/;                                         // 裝置 ID
@@ -1154,6 +1166,7 @@ code.id { font-size: 12px; background: var(--surface); padding: 1px 6px; border-
     if (!r || typeof r !== "object") return undefined;
     const o = {};
     ["ex", "soak", "eng"].forEach((k) => { if (ownGet(r, k)) o[k] = true; });
+    [["min", 999], ["cnt", 9]].forEach((x) => { const n = Math.min(x[1], Math.floor(cNum(ownGet(r, x[0])))); if (n > 0) o[x[0]] = n; });
     const m = ownGet(r, "mode");
     if (m === "on" || m === "off") o.mode = m;
     const todo = cMap(ownGet(r, "todo"), /^[a-z]{1,20}$/, (v) => (v ? true : undefined));
@@ -1202,12 +1215,13 @@ code.id { font-size: 12px; background: var(--surface); padding: 1px 6px; border-
     o.ts = has ? cNum(v.ts) : 0;
     return o;
   }
-  // 2026-12-23 起，運動、泡腳改在手機主畫面小工具打卡，網頁只打卡英文。
-  // 舊紀錄保留；goals.ex 只決定要不要顯示運動菜單。搬家前的設定一律先把英文打開，之後以使用者自己的開關為準。
-  const MOVED_DAY = "2026-12-23", MOVED_TS = 1798038923717;
+  // 運動、泡腳曾經短暫搬到手機小工具（2026-12-23～30），現在搬回網頁。
+  // 搬回來之前存的設定：運動、泡腳先打開，英文維持開著；之後以使用者自己的開關為準。
+  const MOVED_TS = 1798038923717, BACK_TS = 1798639164580;
   function goalOn(k) {
-    if (k === "soak") return false;
-    if (k === "eng" && !(S.goals && S.goals.ts >= MOVED_TS)) return true;
+    const ts = S.goals ? cNum(S.goals.ts) : 0;
+    if ((k === "ex" || k === "soak") && ts < BACK_TS) return true;
+    if (k === "eng" && ts < MOVED_TS) return true;
     return !!(S.goals && S.goals[k]);
   }
   function cleanFoodSet(v) {
@@ -1277,11 +1291,11 @@ code.id { font-size: 12px; background: var(--surface); padding: 1px 6px; border-
     writeLocal();
   }
 
-  /* 打卡欄位：ex / soak / eng / mode，以及 todo.<項目>、why.<習慣> */
+  /* 打卡欄位：ex / soak / eng / mode / min（運動分鐘）/ cnt（泡腳次數），以及 todo.<項目>、why.<習慣> */
   function hFields(rec) {
     const f = [];
     if (!rec || typeof rec !== "object") return f;
-    ["ex", "soak", "eng", "mode"].forEach((k) => { if (ownGet(rec, k)) f.push(k); });
+    ["ex", "soak", "eng", "mode", "min", "cnt"].forEach((k) => { if (ownGet(rec, k)) f.push(k); });
     ["todo", "why"].forEach((g) => {
       const grp = ownGet(rec, g);
       if (grp && typeof grp === "object") Object.keys(grp).forEach((k) => f.push(g + "." + k));
@@ -2438,7 +2452,7 @@ code.id { font-size: 12px; background: var(--surface); padding: 1px 6px; border-
     const target = foodTargetOn(date), sum = foodTotal(date), entries = foodEntries(date);
     const p = date.split("-").map(Number), dt = new Date(p[0], p[1] - 1, p[2]);
     $("foodDate").textContent = (dt.getMonth() + 1) + "月" + dt.getDate() + "日 週" + "日一二三四五六"[dt.getDay()] + (isToday ? "（今天）" : "") +
-      (exOn(date) ? "，有運動，目標 " + target + " g" : "，目標 " + target + " g（有運動的日子建議 " + foodTarget() + " g）");
+      (exOn(date) ? "，有運動，目標 " + target + " g" : "，休息日目標 " + target + " g（記了「運動」會提高到 " + foodTarget() + " g）");
     $("foodNext").disabled = isToday;
     $("foodToday").hidden = isToday;
     $("foodSum").textContent = sum;
@@ -2574,7 +2588,7 @@ code.id { font-size: 12px; background: var(--surface); padding: 1px 6px; border-
     if (document.activeElement !== fIn) fIn.value = String(foodF());
     if (document.activeElement !== frIn) frIn.value = String(foodFr());
     $("foodSetNote").textContent = "目前目標：有運動的日子 " + foodTarget() + " g，沒運動的日子 " + foodTargetRest() + " g（" + foodW() + " kg × 每公斤 " + foodF() + "／" + foodFr() + " g）。" +
-      "運動改在手機小工具打卡，網頁不會知道哪天有運動，所以目標先照沒運動的日子算；有運動那天請自己多吃到 " + foodTarget() + " g。" + (S.fset.custom.length ? "下面是你存的常用按鈕，按 ✕ 可以移除：" : "");
+      "打卡記了「運動」，那天就自動用運動日的目標。" + (S.fset.custom.length ? "下面是你存的常用按鈕，按 ✕ 可以移除：" : "");
     const cbl = $("foodComboList"); cbl.innerHTML = "";
     combosList().forEach((c) => {
       const li = el("li");
@@ -2896,9 +2910,10 @@ code.id { font-size: 12px; background: var(--surface); padding: 1px 6px; border-
 
   /* ---------- 🎯 目標開關（在「更多」） ---------- */
   const GOAL_LIST = [
+    ["soak", "🦶 泡腳", "按一下加一次，每週目標 2 次；跟運動二選一就算完成"],
     ["meals", "🍽 三餐紀錄與蛋白質", "晚上一鍵「三餐照平常」補記"],
     ["eng", "📖 英文跟讀", "累的時候練 1 張也算"],
-    ["ex", "💪 運動菜單", "只顯示週一三五的影片；運動和泡腳在手機小工具打卡"]
+    ["ex", "💪 運動", "記分鐘數，跟上週比慢慢增加；週一三五有影片菜單，沒做會順延"]
   ];
   function renderGoals() {
     const box = $("goalList");
@@ -2908,7 +2923,7 @@ code.id { font-size: 12px; background: var(--surface); padding: 1px 6px; border-
       const lab = el("label", "goal-item"), cb = el("input");
       cb.type = "checkbox"; cb.checked = goalOn(g[0]); cb.dataset.goal = g[0];
       cb.addEventListener("change", () => {
-        S.goals = Object.assign({}, S.goals, { eng: goalOn("eng") }, { [g[0]]: cb.checked, ts: Date.now() });
+        S.goals = Object.assign({}, S.goals, { ex: goalOn("ex"), soak: goalOn("soak"), eng: goalOn("eng") }, { [g[0]]: cb.checked, ts: Date.now() });
         save();
         if (habitRedraw) habitRedraw();
         renderFood(); renderGoals();
@@ -2935,7 +2950,8 @@ code.id { font-size: 12px; background: var(--surface); padding: 1px 6px; border-
 
   /* ---------- 同步後重新整理畫面 ---------- */
   let habitRedraw = null;   // 下班打卡模組載入後設定；同步或匯入換掉 S 時重畫打卡
-  let quickRedraw = null;   // 10 秒打卡卡片的重畫函式（下班打卡模組設定）
+  let quickRedraw = null;
+  let openExLog = null;   // 10 秒打卡卡片的重畫函式（下班打卡模組設定）
   function applyState(next) {
     const before = JSON.stringify(S);
     S = normalizeState(next);
@@ -3186,7 +3202,7 @@ code.id { font-size: 12px; background: var(--surface); padding: 1px 6px; border-
 
 
 
-    // 今天要完成：英文跟讀 + 當天的家事與便當待辦
+    // 今天要完成：三個核心習慣 + 當天的家事與便當待辦
     const EXTRA = {
       1: { o: "到家 → 運動 2 分鐘 → 煮便當並分裝 → 吃飯 → 掃地拖地 → 洗澡 → 泡腳 + 英文跟讀",
            x: [["bento", "煮便當並分裝（週二至四冷藏、週五冷凍）"], ["sweep", "掃地"], ["mop", "拖地"]],
@@ -3203,10 +3219,9 @@ code.id { font-size: 12px; background: var(--surface); padding: 1px 6px; border-
       if (!cfg || !(isWk(sel) || mode(sel) === "on" || any(sel))) return;
       const id = kOf(sel);
       const todo = (H[id] && H[id].todo) || {};
-      const act = activeTasks(), core = act.filter((t) => val(sel, t.k)).length;
+      const cc = coreCount(sel);
       const xDone = cfg.x.filter((e) => todo[e[0]]).length;
-      const total = act.length + cfg.x.length, done = core + xDone;
-      if (!total) return;
+      const total = cc[1] + cfg.x.length, done = cc[0] + xDone;
       const isToday = id === kOf(TODAY);
       head.innerHTML = '<div class="row"><h4>' + (mode(sel) === "off" ? "選做（不計入連續天數）" : isToday ? "今天要完成" : "這天要完成") + '</h4><span class="todo-prog">' + done + " / " + total + (done === total ? " 全部完成" : "") + "</span></div>" +
         (mode(sel) === "on" ? '<p class="todo-order">順序：' + cfg.o + "</p>" + (cfg.tip ? '<p class="todo-order">' + cfg.tip + "</p>" : "") : "");
@@ -3246,7 +3261,7 @@ code.id { font-size: 12px; background: var(--surface); padding: 1px 6px; border-
       for (let i = 1; i <= 3; i++) {
         const d = add(sel, -i);
         if (!WORKOUT[d.getDay()]) continue;
-        if (kOf(d) < MOVED_DAY && mode(d) === "on" && !val(d, "ex")) missed = d;   // 搬家後網頁不知道有沒有運動，不再判斷順延
+        if (mode(d) === "on" && !val(d, "ex")) missed = d;
         break;
       }
       let plan = WORKOUT[sel.getDay()], title, note = "";
@@ -3271,7 +3286,7 @@ code.id { font-size: 12px; background: var(--surface); padding: 1px 6px; border-
         a.appendChild(el("span", "min", v[2] + " 分"));
         box.appendChild(a);
       });
-      box.appendChild(el("p", "", plan ? "很累的話只做暖身 5 分鐘也算完成。做完記得到手機小工具記分鐘數，" + dayWord + "蛋白質建議吃到 " + foodTarget() + " g。" : "伸展不算肌力訓練，蛋白質目標維持休息日的量就好。"));
+      box.appendChild(el("p", "", plan ? "很累的話只做暖身 5 分鐘也算完成。做完記得在上面記「運動」分鐘數，" + dayWord + "的蛋白質目標會提高到 " + foodTarget() + " g。" : "伸展不算肌力訓練，蛋白質目標維持休息日的量就好。"));
     }
 
     const REASONS = ["太累", "加班", "煮飯太晚", "身體不適", "下雨", "臨時有事", "忘記了"];
@@ -3294,7 +3309,7 @@ code.id { font-size: 12px; background: var(--surface); padding: 1px 6px; border-
       const box = $("habitWhy");
       box.innerHTML = "";
       if (mode(sel) !== "on" || sel > TODAY) return;
-      const miss = activeTasks().filter((t) => !val(sel, t.k));
+      const miss = activeTasks().filter((t) => !val(sel, t.k) && !(pairOn() && (t.k === "ex" || t.k === "soak") && pairDone(sel)));
       if (!miss.length) return;
       const id = kOf(sel);
       const keyOfWhy = (k) => id + "|" + k;
@@ -3423,9 +3438,87 @@ code.id { font-size: 12px; background: var(--surface); padding: 1px 6px; border-
     }
 
     // 只顯示「更多 → 現在要顧的目標」有開啟的習慣
-    const activeTasks = () => TASKS.filter((t) => t.k === "eng" && goalOn("eng"));
-    // 週曆：英文，加上以前在網頁打過卡的運動、泡腳
-    const weekTasks = (d) => TASKS.filter((t) => (t.k === "eng" && goalOn("eng")) || val(d, t.k));
+    const activeTasks = () => TASKS.filter((t) => goalOn(t.k));
+    // 泡腳和運動都開的時候是「二選一」：做其中一件就算完成，另一件是加分
+    const pairOn = () => goalOn("ex") && goalOn("soak");
+    const pairDone = (d) => val(d, "ex") || val(d, "soak");
+    // 核心打卡進度（二選一算成一項）
+    function coreCount(d) {
+      const act = activeTasks();
+      if (!pairOn()) return [act.filter((t) => val(d, t.k)).length, act.length];
+      const rest = act.filter((t) => t.k !== "ex" && t.k !== "soak");
+      return [rest.filter((t) => val(d, t.k)).length + (pairDone(d) ? 1 : 0), rest.length + 1];
+    }
+    // 運動分鐘、泡腳次數（以前只打勾的紀錄：分鐘當作沒填，泡腳算 1 次）
+    const minOf = (d) => cNum(ownGet(ownGet(H, kOf(d)), "min"));
+    const cntOf = (d) => (val(d, "soak") ? cNum(ownGet(ownGet(H, kOf(d)), "cnt")) || 1 : 0);
+    const weekSum = (mon, fn) => { let n = 0; for (let i = 0; i < 7; i++) n += fn(add(mon, i)); return n; };
+    // 數字和打勾一起存：大於 0 就算有做，歸零就算沒做
+    function setLog(d, k, n) {
+      const id = kOf(d), f = k === "ex" ? "min" : "cnt";
+      n = Math.max(0, Math.min(k === "ex" ? 999 : 9, Math.floor(n)));
+      H[id] = H[id] || {};
+      if (n) { H[id][f] = n; H[id][k] = true; } else { delete H[id][f]; delete H[id][k]; }
+      if (!Object.keys(H[id]).length) delete H[id];
+      S.hmod[id + "|" + f] = Date.now();
+      saveH(id, k); draw();
+    }
+    let logOpen = "";   // 哪一個「輸入運動分鐘」是展開的：quick 或 habit
+    const taskLabel = (d, t) => t.n + (t.k === "ex" && minOf(d) ? " " + minOf(d) + " 分" : t.k === "soak" && cntOf(d) ? " " + cntOf(d) + " 次" : "");
+    // 運動：點了展開分鐘數；泡腳：點一下加一次；英文：打勾
+    function wireTask(b, d, t, where) {
+      const on = val(d, t.k);
+      if (t.k === "eng") {
+        b.setAttribute("role", "checkbox"); b.setAttribute("aria-checked", on ? "true" : "false");
+        b.addEventListener("click", () => toggleTask(kOf(d), t.k));
+        return;
+      }
+      b.classList.add(on ? "on" : "todo");
+      if (t.k === "ex") {
+        b.setAttribute("aria-expanded", logOpen === where ? "true" : "false");
+        b.addEventListener("click", () => { logOpen = logOpen === where ? "" : where; draw(); });
+      } else {
+        b.setAttribute("aria-label", taskLabel(d, t) + "，按一下加一次");
+        b.addEventListener("click", () => {
+          if (cntOf(d) >= 9) { toast("一天最多記 9 次喔"); return; }
+          setLog(d, "soak", cntOf(d) + 1);
+        });
+      }
+    }
+    function renderLog(box, d, where) {
+      box.innerHTML = "";
+      const btn = (cls, text, fn, label) => { const b = el("button", cls, text); b.type = "button"; if (label) b.setAttribute("aria-label", label); b.addEventListener("click", fn); return b; };
+      if (goalOn("ex") && logOpen === where) {
+        const p = el("div", "log-panel"), row = el("div", "log-row"), row2 = el("div", "log-row");
+        const addMin = (n) => { logOpen = ""; setLog(d, "ex", minOf(d) + n); toast("運動 +" + n + " 分 💪"); };
+        p.appendChild(el("p", "quick-line", "這次運動幾分鐘？"));
+        [2, 5, 10, 15, 20, 30].forEach((n) => row.appendChild(btn("wchip", "+" + n, () => addMin(n), "加 " + n + " 分鐘")));
+        const inp = el("input"); inp.type = "number"; inp.inputMode = "numeric"; inp.min = "1"; inp.max = "600"; inp.placeholder = "自己填"; inp.setAttribute("aria-label", "運動分鐘數");
+        const go = () => { const n = Math.floor(Number(inp.value)); if (!(n >= 1 && n <= 600)) { toast("請輸入 1 到 600 的分鐘數"); inp.focus(); return; } addMin(n); };
+        inp.addEventListener("keydown", (e) => { if (e.key === "Enter") { e.preventDefault(); go(); } });
+        row2.appendChild(inp); row2.appendChild(btn("btn small primary", "加上去", go));
+        p.appendChild(row); p.appendChild(row2); box.appendChild(p);
+      }
+      if (pairOn()) box.appendChild(el("p", "quick-line" + (pairDone(d) ? " pair-ok" : ""), pairText(d)));
+      const mon = monOf(d), last = add(mon, -7), wk = kOf(mon) === kOf(monOf(TODAY)) ? "本週" : "那週";
+      if (goalOn("ex")) {
+        const m = weekSum(mon, minOf), ref = weekSum(last, minOf);
+        box.appendChild(el("p", "pair-note", "💪 " + wk + "運動 " + m + " 分" + (ref && m > ref ? "，比前一週多 " + (m - ref) + " 分 🎉" : ref ? "（前一週 " + ref + " 分）" : "，慢慢累積就好")));
+      }
+      if (goalOn("soak")) {
+        const c = weekSum(mon, cntOf);
+        box.appendChild(el("p", "pair-note", "🦶 " + wk + "泡腳 " + (c < 2 ? c + "/2 次" : c + " 次，達標啦 🎉")));
+      }
+      const fix = el("div", "log-row");
+      if (goalOn("ex") && val(d, "ex")) fix.appendChild(btn("btn small ghost", "↩ 運動歸零", () => setLog(d, "ex", 0)));
+      if (goalOn("soak") && cntOf(d)) fix.appendChild(btn("btn small ghost", "↩ 泡腳 −1", () => setLog(d, "soak", cntOf(d) - 1), "泡腳減一次"));
+      if (fix.childNodes.length) box.appendChild(fix);
+    }
+    function pairText(d) {
+      if (val(d, "ex") && val(d, "soak")) return "⭐ 運動＋泡腳都做了，加分啦！";
+      if (pairDone(d)) return "✓ 二選一完成啦～另一件想做再做，是加分 ⭐";
+      return "🦶💪 泡腳、運動二選一，做一件就算完成喔";
+    }
     function toggleTask(id, k) {
       if (k === "eng" && engAuto(id) && !(H[id] && H[id].eng)) { toast("跟讀卡已標記完成，英文會自動算做完成"); return; }
       H[id] = H[id] || {};
@@ -3456,15 +3549,16 @@ code.id { font-size: 12px; background: var(--surface); padding: 1px 6px; border-
       act.forEach((t) => {
         const on = val(TODAY, t.k);
         const b = el("button", "qtask " + t.k);
-        b.type = "button"; b.setAttribute("role", "checkbox"); b.setAttribute("aria-checked", on ? "true" : "false");
+        b.type = "button"; wireTask(b, TODAY, t, "quick");
         b.appendChild(el("span", "qi", on ? "✓" : "○"));
-        b.appendChild(el("span", "qn", t.n));
+        b.appendChild(el("span", "qn", taskLabel(TODAY, t)));
         b.addEventListener("click", () => {
-          toggleTask(id, t.k);
           const again = $("quickTasks").querySelector(".qtask." + t.k); if (again) again.focus();
         });
         box.appendChild(b);
       });
+
+      renderLog($("quickPair"), TODAY, "quick");
 
       const mb = $("quickMeals"); mb.innerHTML = "";
       if (goalOn("meals")) {
@@ -3551,11 +3645,9 @@ code.id { font-size: 12px; background: var(--surface); padding: 1px 6px; border-
         activeTasks().forEach((t) => {
           const on = val(sel, t.k);
           const b = document.createElement("button");
-          b.type = "button"; b.className = "htask " + t.k;
-          b.setAttribute("role", "checkbox"); b.setAttribute("aria-checked", on ? "true" : "false");
-          b.innerHTML = "<b>" + (on ? "✓ " : "") + t.n + "</b><small>" + plan[t.k] + "</small>";
+          b.type = "button"; b.className = "htask " + t.k; wireTask(b, sel, t, "habit");
+          b.innerHTML = "<b>" + (on ? "✓ " : "") + taskLabel(sel, t) + "</b><small>" + plan[t.k] + "</small>";
           b.addEventListener("click", () => {
-            toggleTask(kOf(sel), t.k);
             const again = tasks.querySelector(".htask." + t.k); if (again) again.focus();
           });
           tasks.appendChild(b);
@@ -3563,6 +3655,8 @@ code.id { font-size: 12px; background: var(--surface); padding: 1px 6px; border-
       } else {
         tasks.innerHTML = '<p style="color:var(--muted);font-size:13px">週末完全放空，或當作補課日。有值班的話，按上面的按鈕改成照課表做。</p>';
       }
+
+      if (showPlan) renderLog($("habitPair"), sel, "habit"); else $("habitPair").innerHTML = "";
 
       const wk = $("habitWeek"); wk.innerHTML = "";
       const mon = monOf(sel);
@@ -3572,11 +3666,11 @@ code.id { font-size: 12px; background: var(--surface); padding: 1px 6px; border-
         const b = document.createElement("button");
         b.type = "button"; b.className = "hday" + (kOf(d) === kOf(TODAY) ? " istoday" : "") + (off ? " off" : "");
         b.setAttribute("aria-pressed", kOf(d) === kOf(sel) ? "true" : "false");
-        const n = weekTasks(d).filter((t) => val(d, t.k)).length;
+        const n = activeTasks().filter((t) => val(d, t.k)).length;
         b.setAttribute("aria-label", "週" + WD[d.getDay()] + " " + (d.getMonth() + 1) + "月" + d.getDate() + "日，" + (off ? "不計入，" : "") + "已完成 " + n + " 項");
         b.innerHTML = '<span class="wd">' + WD[d.getDay()] + '</span><span class="dn">' + d.getDate() + '</span><span class="segs">' +
-          weekTasks(d).map((t) => '<span class="seg ' + t.k + (val(d, t.k) ? " on" : "") + '"></span>').join("") + "</span>";
-        b.addEventListener("click", () => { sel = d; draw(); });
+          activeTasks().map((t) => '<span class="seg ' + t.k + (val(d, t.k) ? " on" : "") + '"></span>').join("") + "</span>";
+        b.addEventListener("click", () => { sel = d; if (logOpen === "habit") logOpen = ""; draw(); });
         wk.appendChild(b);
       }
 
@@ -3605,8 +3699,9 @@ code.id { font-size: 12px; background: var(--surface); padding: 1px 6px; border-
     });
     // 跟讀卡標記完成或重設後，更新英文打卡
     ["doneBtn", "resetYes"].forEach((id) => { const el = $(id); if (el) el.addEventListener("click", () => setTimeout(draw, 0)); });
-    document.addEventListener("visibilitychange", () => { if (document.visibilityState === "visible") draw(); });
+    document.addEventListener("visibilitychange", () => { if (document.visibilityState !== "visible") return; if (today() !== kOf(TODAY)) location.reload(); else draw(); });
     habitRedraw = draw;
+    openExLog = () => { logOpen = "quick"; draw(); };
     quickRedraw = renderQuick;
     draw();
   })();
@@ -3618,7 +3713,11 @@ code.id { font-size: 12px; background: var(--surface); padding: 1px 6px; border-
   loadNews();
   aiInit();
   // 開啟時：網址 #today 等指定分頁 > 這台裝置上次的分頁 > 今天
+  // #ex 是長按 App 圖示「記運動」的捷徑：到今天頁並展開分鐘數
+  const goHash = () => { const h = location.hash.replace("#", ""); if (h === "ex") { showTab("today"); if (openExLog) openExLog(); return true; } if (TABS.indexOf(h) >= 0) { showTab(h); return true; } return false; };
+  window.addEventListener("hashchange", goHash);
   (function () {
+    if (goHash()) return;
     const h = location.hash.replace("#", "");
     let saved = "";
     try { saved = localStorage.getItem(TAB_KEY) || ""; } catch (e) {}
