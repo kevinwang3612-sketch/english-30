@@ -1,0 +1,43 @@
+<?xml version="1.0" encoding="utf-8"?>
+<resources>
+  <string name="app_name">打卡小工具</string>
+  <string name="widget_name">運動泡腳打卡</string>
+  <color name="ground">#CDE6F6</color>
+  <color name="ink">#0B2A40</color>
+  <color name="soft">#2E5470</color>
+  <color name="pill">#FFFFFF</color>
+  <color name="on_pill">#0B5A8E</color>
+  <style name="App" parent="@android:style/Theme.Material.Light.NoActionBar">
+    <item name="android:colorAccent">#0B5A8E</item>
+    <item name="android:windowLightStatusBar">true</item>
+  </style>
+  <style name="Dialog" parent="@android:style/Theme.Material.Light.Dialog.NoActionBar">
+    <item name="android:colorAccent">#0B5A8E</item>
+    <item name="android:windowMinWidthMinor">88%</item>
+  </style>
+  <style name="WBtn">
+    <item name="android:background">@drawable/pill</item>
+    <item name="android:textColor">@color/on_pill</item>
+    <item name="android:textSize">15sp</item>
+    <item name="android:textStyle">bold</item>
+    <item name="android:gravity">center</item>
+    <item name="android:maxLines">1</item>
+    <item name="android:ellipsize">end</item>
+    <item name="android:paddingLeft">6dp</item>
+    <item name="android:paddingRight">6dp</item>
+  </style>
+  <style name="WIcon">
+    <item name="android:textColor">@color/ink</item>
+    <item name="android:textSize">19sp</item>
+    <item name="android:gravity">center</item>
+    <item name="android:maxLines">1</item>
+  </style>
+  <style name="WDay">
+    <item name="android:textColor">@color/soft</item>
+    <item name="android:textSize">11sp</item>
+    <item name="android:gravity">center</item>
+    <item name="android:layout_width">0dp</item>
+    <item name="android:layout_height">wrap_content</item>
+    <item name="android:layout_weight">1</item>
+  </style>
+</resources>

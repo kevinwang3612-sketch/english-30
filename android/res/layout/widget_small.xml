@@ -1,0 +1,20 @@
+<?xml version="1.0" encoding="utf-8"?>
+<FrameLayout xmlns:android="http://schemas.android.com/apk/res/android" android:id="@android:id/background"
+    android:layout_width="match_parent" android:layout_height="match_parent" android:background="@drawable/bg" android:clipToOutline="true">
+  <ImageView android:id="@+id/wave" android:layout_width="match_parent" android:layout_height="match_parent" android:scaleType="fitXY" android:importantForAccessibility="no"/>
+  <LinearLayout android:layout_width="match_parent" android:layout_height="match_parent" android:orientation="vertical" android:padding="10dp">
+    <LinearLayout android:layout_width="match_parent" android:layout_height="wrap_content" android:orientation="horizontal" android:gravity="center_vertical">
+      <TextView android:id="@+id/hero" android:layout_width="0dp" android:layout_height="wrap_content" android:layout_weight="1" android:textColor="@color/ink" android:textSize="22sp" android:textStyle="bold" android:maxLines="1" android:includeFontPadding="false" android:text="0 分"/>
+      <TextView android:id="@+id/btn_undo" style="@style/WIcon" android:layout_width="30dp" android:layout_height="32dp" android:text="↩" android:contentDescription="復原上一筆"/>
+      <TextView android:id="@+id/btn_sync" style="@style/WIcon" android:layout_width="30dp" android:layout_height="32dp" android:text="⟳" android:contentDescription="立即更新"/>
+    </LinearLayout>
+    <LinearLayout android:id="@+id/open" android:layout_width="match_parent" android:layout_height="0dp" android:layout_weight="1" android:orientation="vertical">
+      <TextView android:id="@+id/sub" android:layout_width="match_parent" android:layout_height="wrap_content" android:textColor="@color/soft" android:textSize="12sp" android:maxLines="1" android:ellipsize="end" android:text="本週運動"/>
+      <TextView android:id="@+id/soaks" android:layout_width="match_parent" android:layout_height="wrap_content" android:textColor="@color/ink" android:textSize="13sp" android:textStyle="bold" android:maxLines="1" android:ellipsize="end" android:text="泡腳 0/2 次"/>
+    </LinearLayout>
+    <LinearLayout android:layout_width="match_parent" android:layout_height="38dp" android:orientation="horizontal">
+      <TextView android:id="@+id/btn_ex" style="@style/WBtn" android:layout_width="0dp" android:layout_height="match_parent" android:layout_weight="1" android:layout_margin="1dp" android:text="運動"/>
+      <TextView android:id="@+id/btn_soak" style="@style/WBtn" android:layout_width="0dp" android:layout_height="match_parent" android:layout_weight="1" android:layout_margin="1dp" android:layout_marginLeft="5dp" android:text="泡腳"/>
+    </LinearLayout>
+  </LinearLayout>
+</FrameLayout>
