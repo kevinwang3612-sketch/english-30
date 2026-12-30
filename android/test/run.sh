@@ -3,10 +3,11 @@ set -euo pipefail
 OUT=$(realpath "$1"); cd "$(dirname "$0")/.."; T=$(mktemp -d)
 SM="$ANDROID_HOME/cmdline-tools/latest/bin/sdkmanager"; BT=$(ls -d "$ANDROID_HOME"/build-tools/3[5-9].* | grep -v rc | sort -V | tail -1)
 IMG="system-images;android-35;google_apis;x86_64"
-(yes || true) | "$SM" --install "$IMG" emulator platform-tools "platforms;android-35" > "$T/sdk.log" 2>&1 & SDK=$!
+(yes 2>/dev/null || true) | "$SM" --install "$IMG" emulator platform-tools "platforms;android-35" > "$T/sdk.log" 2>&1 & SDK=$!
 echo "== 計算與合併"
 curl -fsSL -o "$T/json.jar" https://repo1.maven.org/maven2/org/json/json/20240303/json-20240303.jar
-javac -encoding UTF-8 -cp "$T/json.jar" -d "$T/t" src/io/github/kevinwang3612/checkin/Core.java test/CoreTest.java
+echo "3cf6cd6892e32e2b4c1c39e0f52f5248a2f5b37646fdfbb79a66b46b618414ed  $T/json.jar" | sha256sum -c -
+javac -proc:none -encoding UTF-8 -cp "$T/json.jar" -d "$T/t" src/io/github/kevinwang3612/checkin/Core.java test/CoreTest.java
 java -cp "$T/json.jar:$T/t" io.github.kevinwang3612.checkin.CoreTest
 wait $SDK || { tail -20 "$T/sdk.log"; exit 1; }
 echo "== 打包"
@@ -17,6 +18,8 @@ cp -r "$T/fake" "$T/small"; sed -i 's/views(this, true)/views(this, false)/; s/L
 keytool -genkeypair -keystore "$T/d.p12" -storetype PKCS12 -storepass testtest -alias t -keyalg RSA -keysize 2048 -dname CN=test -validity 30 2>/dev/null
 for v in fake small; do bash build.sh "$T/$v" "$T/$v.u.apk" 1; "$BT/apksigner" sign --ks "$T/d.p12" --ks-pass pass:testtest --out "$T/$v.apk" "$T/$v.u.apk"; done
 echo "== 虛擬手機"
+export ANDROID_AVD_HOME="$HOME/.android/avd"; mkdir -p "$ANDROID_AVD_HOME"; df -h / | tail -1
+trap '[ $? = 0 ] || { echo "== 模擬器紀錄"; tail -40 "$T/emu.log"; adb devices; }' EXIT
 sudo chmod 666 /dev/kvm; export PATH="$ANDROID_HOME/platform-tools:$ANDROID_HOME/emulator:$PATH"
 echo no | "$ANDROID_HOME/cmdline-tools/latest/bin/avdmanager" create avd -n p -k "$IMG" -d pixel_6 > /dev/null
 nohup emulator -avd p -no-window -no-audio -no-boot-anim -no-snapshot -gpu swiftshader_indirect -memory 3072 > "$T/emu.log" 2>&1 &

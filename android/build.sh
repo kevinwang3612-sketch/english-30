@@ -6,7 +6,7 @@ BT=$(ls -d "$ANDROID_HOME"/build-tools/3[5-9].* | grep -v rc | sort -V | tail -1
 W=$(mktemp -d); mkdir "$W/gen" "$W/cls"
 "$BT/aapt2" compile --dir "$S/res" -o "$W/res.zip"
 "$BT/aapt2" link -I "$JAR" --manifest "$S/AndroidManifest.xml" --java "$W/gen" --min-sdk-version 28 --target-sdk-version 35 --version-code "$VER" --version-name "1.$VER" -o "$W/app.apk" "$W/res.zip"
-javac -encoding UTF-8 -Xlint:-options -source 17 -target 17 -classpath "$JAR" -d "$W/cls" $(find "$S/src" "$W/gen" -name '*.java')
+javac -proc:none -encoding UTF-8 -Xlint:-options -source 17 -target 17 -classpath "$JAR" -d "$W/cls" $(find "$S/src" "$W/gen" -name '*.java')
 "$BT/d8" --release --min-api 28 --lib "$JAR" --output "$W" $(find "$W/cls" -name '*.class')
 (cd "$W" && zip -qj app.apk classes.dex)
 "$BT/zipalign" -f 4 "$W/app.apk" "$OUT"

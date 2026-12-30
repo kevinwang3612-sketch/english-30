@@ -4,36 +4,68 @@ on:
     branches: [main]
     paths: ["android/**", ".github/workflows/app.yml"]
   workflow_dispatch:
-permissions:
-  contents: write
+permissions: {}
 concurrency: app
 jobs:
-  app:
+  # 測試：只有讀取權限，拿不到簽署金鑰
+  test:
     runs-on: ubuntu-latest
     timeout-minutes: 30
+    permissions: { contents: read }
     steps:
       - uses: actions/checkout@v4
+        with: { persist-credentials: false }
       - uses: actions/setup-java@v4
         with: { distribution: temurin, java-version: "17" }
-      - name: 打包與測試
-        id: test
-        run: |
+      - run: |
           set -o pipefail
           mkdir -p out; bash android/test/run.sh out 2>&1 | tee out/log.txt
-      - name: 把測試畫面放到 app-build 分支
+      - uses: actions/upload-artifact@v4
         if: always()
+        with: { name: out, path: out, retention-days: 7 }
+  # 把測試紀錄和畫面放到 app-build 分支
+  report:
+    needs: test
+    if: always() && github.ref == 'refs/heads/main'
+    runs-on: ubuntu-latest
+    permissions: { contents: write }
+    steps:
+      - uses: actions/download-artifact@v4
+        with: { name: out, path: out }
+      - env: { GH_TOKEN: "${{ github.token }}", N: "${{ github.run_number }}", R: "${{ needs.test.result }}" }
         run: |
-          cd out && rm -f *.apk && git init -q -b app-build && git add -A
-          git -c user.name=github-actions -c user.email=github-actions@users.noreply.github.com commit -qm "測試結果 #${{ github.run_number }}：${{ steps.test.outcome }}"
+          mkdir pub && cp out/log.txt out/*.png pub/ || true
+          cd pub && git init -q -b app-build && git add -A
+          git -c user.name=github-actions -c user.email=github-actions@users.noreply.github.com commit -qm "測試結果 #$N：$R"
           git -c http.extraheader="AUTHORIZATION: basic $(printf 'x-access-token:%s' "$GH_TOKEN" | base64 -w0)" push -qf "https://github.com/$GITHUB_REPOSITORY.git" app-build
-        env: { GH_TOKEN: "${{ github.token }}" }
-      - name: 簽署並發布安裝檔
-        env: { APP_KEY: "${{ secrets.APP_KEY }}", GH_TOKEN: "${{ github.token }}", V: "${{ github.run_number }}" }
+  # 測試通過才發布，而且只限 main；在乾淨的環境重新打包，金鑰只出現在簽署那一步
+  release:
+    needs: test
+    if: github.ref == 'refs/heads/main'
+    runs-on: ubuntu-latest
+    permissions: { contents: write }
+    steps:
+      - uses: actions/checkout@v4
+        with: { persist-credentials: false }
+      - uses: actions/setup-java@v4
+        with: { distribution: temurin, java-version: "17" }
+      - name: 打包
+        env: { V: "${{ github.run_number }}" }
+        run: |
+          [ -d "$ANDROID_HOME/platforms/android-35" ] || (yes || true) | "$ANDROID_HOME/cmdline-tools/latest/bin/sdkmanager" --install "platforms;android-35" > /dev/null
+          bash android/build.sh android "$RUNNER_TEMP/u.apk" "$V"
+      - name: 簽署
+        id: sign
+        env: { APP_KEY: "${{ secrets.APP_KEY }}" }
         run: |
           if [ -z "$APP_KEY" ]; then echo "::warning::還沒設定 APP_KEY，這次只測試、不發布"; exit 0; fi
           BT=$(ls -d "$ANDROID_HOME"/build-tools/3[5-9].* | grep -v rc | sort -V | tail -1)
-          bash android/build.sh android "$RUNNER_TEMP/u.apk" "$V"
-          export KP="${APP_KEY%%.*}"; printf '%s' "${APP_KEY#*.}" | tr -d '\r\n ' | base64 -d > "$RUNNER_TEMP/k.p12"
+          export KP="${APP_KEY%%.*}"; echo "::add-mask::$KP"
+          printf '%s' "${APP_KEY#*.}" | tr -d '\r\n ' | base64 -d > "$RUNNER_TEMP/k.p12"
           "$BT/apksigner" sign --ks "$RUNNER_TEMP/k.p12" --ks-type PKCS12 --ks-pass env:KP --out checkin.apk "$RUNNER_TEMP/u.apk"
           rm -f "$RUNNER_TEMP/k.p12"; "$BT/apksigner" verify --print-certs checkin.apk
-          gh release create "app-v$V" checkin.apk --title "打卡小工具 第 $V 版" --notes "手機下載 checkin.apk 後點開安裝；已經裝過的直接蓋過去，紀錄會留著。" --latest
+          echo "ok=1" >> "$GITHUB_OUTPUT"
+      - name: 發布
+        if: steps.sign.outputs.ok == '1'
+        env: { GH_TOKEN: "${{ github.token }}", V: "${{ github.run_number }}" }
+        run: gh release create "app-v$V" checkin.apk --repo "$GITHUB_REPOSITORY" --target "$GITHUB_SHA" --title "打卡小工具 第 $V 版" --notes "手機下載 checkin.apk 後點開安裝；已經裝過的直接蓋過去，紀錄會留著。" --latest
